@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+need() { command -v "$1" >/dev/null 2>&1 || { echo "Missing dependency: $1"; exit 1; }; }
+
+need python3
+need curl
+
+ARCH="$(dpkg --print-architecture)"
+case "$ARCH" in
+  amd64|arm64) ;; # supported
+  *)
+    echo "Unsupported architecture: $ARCH"
+    exit 1
+    ;;
+esac
+
+if command -v glab >/dev/null 2>&1; then
+  CURRENT_VERSION="$(glab --version | sed -n 's/^glab \([^ ]*\).*/\1/p')"
+  echo "Current glab version: ${CURRENT_VERSION}"
+else
+  CURRENT_VERSION=""
+  echo "glab is not installed."
+fi
+
+echo "Fetching latest release from gitlab-org/cli..."
+RELEASE_JSON="$(curl -fsSL 'https://gitlab.com/api/v4/projects/gitlab-org%2Fcli/releases?per_page=1')"
+
+read -r LATEST_TAG DOWNLOAD_URL DEB_NAME < <(
+  python3 -c '
+import sys, json
+
+data = json.loads(sys.argv[1])
+r = data[0]
+tag = r["tag_name"]
+version = tag.lstrip("v")
+
+arch = sys.argv[2]
+target = f"glab_{version}_linux_{arch}.deb"
+
+for a in r.get("assets", {}).get("links", []):
+    if a["name"] == target:
+        print(tag, a["url"], a["name"])
+        sys.exit(0)
+
+print(f"Could not find asset {target} in release {tag}", file=sys.stderr)
+sys.exit(1)
+' "$RELEASE_JSON" "$ARCH"
+)
+
+LATEST_VERSION="${LATEST_TAG#v}"
+echo "Latest glab version: ${LATEST_VERSION}"
+
+if [[ "$CURRENT_VERSION" == "$LATEST_VERSION" ]]; then
+  echo "Already up to date."
+  exit 0
+fi
+
+echo "Newer version available: ${CURRENT_VERSION} -> ${LATEST_VERSION}"
+
+DOWNLOAD_DIR="${HOME}/Downloads"
+mkdir -p "$DOWNLOAD_DIR"
+DEB_PATH="${DOWNLOAD_DIR}/${DEB_NAME}"
+
+echo "Downloading ${DEB_NAME} to ${DOWNLOAD_DIR}..."
+curl -fL --retry 3 --retry-delay 2 --connect-timeout 10 --max-time 300 \
+  -o "$DEB_PATH" "$DOWNLOAD_URL"
+
+echo "Installing ${DEB_PATH}..."
+sudo dpkg -i "$DEB_PATH"
+
+echo "Done. New version:"
+glab --version
