@@ -33,7 +33,7 @@ The script will:
 1. Check the currently installed `glab` version
 2. Fetch the latest release from `gitlab-org/cli`
 3. If a newer version exists, download the `.deb` to `~/Downloads/`
-4. Install it via `sudo dpkg -i`
+4. Install it via `sudo dpkg -i` (temp file is cleaned up after install)
 
 ## Supported architectures
 

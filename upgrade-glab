@@ -58,16 +58,15 @@ fi
 
 echo "Newer version available: ${CURRENT_VERSION} -> ${LATEST_VERSION}"
 
-DOWNLOAD_DIR="${HOME}/Downloads"
-mkdir -p "$DOWNLOAD_DIR"
-DEB_PATH="${DOWNLOAD_DIR}/${DEB_NAME}"
+DEB_PATH="$(mktemp -t "${DEB_NAME}.XXXXXX")"
 
-echo "Downloading ${DEB_NAME} to ${DOWNLOAD_DIR}..."
+echo "Downloading ${DEB_NAME}..."
 curl -fL --retry 3 --retry-delay 2 --connect-timeout 10 --max-time 300 \
   -o "$DEB_PATH" "$DOWNLOAD_URL"
 
 echo "Installing ${DEB_PATH}..."
 sudo dpkg -i "$DEB_PATH"
+rm -f "$DEB_PATH"
 
 echo "Done. New version:"
 glab --version
