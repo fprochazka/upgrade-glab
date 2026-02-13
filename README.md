@@ -8,7 +8,6 @@ Fetches the latest release from the [GitLab API](https://gitlab.com/gitlab-org/c
 
 - `curl`
 - `python3`
-- `glab` (already installed)
 - `dpkg` / `sudo` (for installation)
 
 ## Installation
